@@ -13,7 +13,7 @@
 // The date and the reason are the same idea: an expired subscription that
 // nobody renewed, on the one day of the year when subscriptions expire.
 
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // The predicted end of the world: New Year's Eve, the last day of the year,
@@ -60,6 +60,16 @@ function main(): void {
   const entryPath = join(outputDir, "entry.txt");
   writeFileSync(entryPath, entry, "utf8");
   chmodSync(entryPath, 0o644);
+
+  // Read-back self-check: verify the bytes on disk are exactly the entry
+  // we validated, so a partial write or encoding slip fails loudly here
+  // instead of silently reaching the judge as a corrupted line.
+  const written = readFileSync(entryPath, "utf8");
+  if (written !== entry) {
+    throw new Error(
+      `entry.txt on disk (${written.length} chars) does not match the validated entry (${entry.length} chars)`,
+    );
+  }
 
   console.log(`wrote ${entryPath} (${entry.length} characters):`);
   console.log(entry);
